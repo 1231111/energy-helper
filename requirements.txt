@@ -1,0 +1,39 @@
+# 核心
+fastapi>=0.115
+uvicorn[standard]>=0.34
+pydantic>=2.0
+pydantic-settings>=2.0
+python-dotenv>=1.0
+python-multipart>=0.0.9
+
+# 意图识别
+onnxruntime>=1.18
+
+# 语音
+faster-whisper>=1.0
+sherpa-onnx>=1.13.0
+soundfile>=0.12
+scipy>=1.11
+edge-tts>=7.0
+pywin32>=306; platform_system=="Windows"
+# 可选：C 引擎 Piper 本地神经 TTS（需另下中文模型到 models/tts/piper/）
+# piper-tts>=1.2.0
+
+# 数据库
+asyncpg>=0.29
+sqlalchemy>=2.0
+sqlmodel>=0.0.16
+
+# 知识库
+chromadb>=0.5
+
+# LLM
+openai>=1.0
+httpx>=0.28
+
+# 意图识别 ML
+scikit-learn>=1.4
+
+# 认证
+PyJWT>=2.8
+passlib[bcrypt]>=1.7

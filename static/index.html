@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>储能设备智能助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .header-user {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .header-user .user-tag {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 3px 10px;
+        }
+
+        .header-user .logout-btn {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            border-radius: 10px;
+            padding: 3px 10px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .header-user .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* 登录遮罩 */
+        .login-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-overlay.show { display: flex; }
+
+        .login-box {
+            background: #fff;
+            border-radius: 16px;
+            padding: 36px 32px 28px;
+            width: 340px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .login-box h2 {
+            text-align: center;
+            font-size: 20px;
+            margin-bottom: 6px;
+            color: #333;
+        }
+
+        .login-box .sub {
+            text-align: center;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 24px;
+        }
+
+        .login-field {
+            margin-bottom: 14px;
+        }
+
+        .login-field label {
+            display: block;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 4px;
+        }
+
+        .login-field input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .login-field input:focus { border-color: #667eea; }
+
+        .login-btn {
+            width: 100%;
+            padding: 11px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: opacity 0.2s;
+        }
+
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .login-error {
+            color: #e53e3e;
+            font-size: 13px;
+            text-align: center;
+            margin-top: 10px;
+            min-height: 18px;
+        }
+
+        .login-hint {
+            text-align: center;
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 14px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .tts-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: #fff;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 12px;
+            color: #555;
+        }
+
+        .tts-bar label {
+            font-weight: 600;
+            color: #333;
+            margin-right: 4px;
+        }
+
+        .tts-opt {
+            border: 1px solid #dee2e6;
+            background: #fff;
+            border-radius: 14px;
+            padding: 5px 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .tts-opt:hover:not(:disabled) {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .tts-opt.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .tts-opt:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .tts-hint {
+            margin-left: auto;
+            color: #888;
+            font-size: 11px;
+            max-width: 280px;
+            text-align: right;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+
+        .status-dot.active {
+            background: #28a745;
+            box-shadow: 0 0 6px rgba(40, 167, 69, 0.5);
+        }
+
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fff;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot .message-bubble {
+            background: #f1f3f5;
+            color: #333;
+            border-bottom-left-radius: 4px;
+        }
+
+        .stream-cursor {
+            display: inline-block;
+            margin-left: 2px;
+            color: #667eea;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        .message.system .message-bubble {
+            background: #fff3cd;
+            color: #856404;
+            font-size: 12px;
+            text-align: center;
+            max-width: 100%;
+        }
+
+        .message.error .message-bubble {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .message-meta {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .message.user .message-meta {
+            text-align: right;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .text-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .text-input:focus {
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 48px;
+            height: 48px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 20px;
+        }
+
+        .btn-send {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-send:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-voice {
+            background: #dc3545;
+            color: white;
+            position: relative;
+        }
+
+        .btn-voice:hover {
+            background: #c82333;
+        }
+
+        .btn-voice.recording {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+
+        .btn-voice .recording-indicator {
+            display: none;
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 12px;
+            height: 12px;
+            background: #ff0000;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .btn-voice.recording .recording-indicator {
+            display: block;
+        }
+
+        .audio-player {
+            margin-top: 8px;
+            max-width: 100%;
+        }
+
+        .audio-player audio {
+            width: 100%;
+            height: 32px;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 12px;
+            font-size: 12px;
+            color: #999;
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header" style="position:relative;">
+            <h1>🔋 储能设备智能助手</h1>
+            <p>语音交互 · 数据查询 · 知识问答</p>
+            <div class="header-user" id="headerUser" style="display:none;">
+                <span class="user-tag" id="userTag">-</span>
+                <button class="logout-btn" onclick="logout()">退出</button>
+            </div>
+        </div>
+
+        <!-- 登录遮罩 -->
+        <div class="login-overlay" id="loginOverlay">
+            <div class="login-box">
+                <h2>🔐 登录</h2>
+                <p class="sub">储能设备边缘智能体</p>
+                <div class="login-field">
+                    <label>用户名</label>
+                    <input type="text" id="loginUser" placeholder="operator" autocomplete="username">
+                </div>
+                <div class="login-field">
+                    <label>密码</label>
+                    <input type="password" id="loginPwd" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <button class="login-btn" id="loginBtn" onclick="doLogin()">登 录</button>
+                <div class="login-error" id="loginError"></div>
+                <div class="login-hint">默认账号：operator / op123456</div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-dot" id="statusDb"></div>
+                <span>数据库</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot" id="statusIntent"></div>
+                <span>意图识别</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot" id="statusAsr"></div>
+                <span>语音识别</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot" id="statusTts"></div>
+                <span>语音合成</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot" id="statusKnowledge"></div>
+                <span>知识库</span>
+            </div>
+        </div>
+
+        <div class="tts-bar" id="ttsBar">
+            <label>语音引擎</label>
+            <button class="tts-opt" data-engine="sapi" id="ttsA" onclick="switchTts('sapi', true)">A 口语SAPI</button>
+            <button class="tts-opt" data-engine="edge" id="ttsB" onclick="switchTts('edge', true)">B Edge神经</button>
+            <button class="tts-opt" data-engine="piper" id="ttsC" onclick="switchTts('piper', true)">C Piper本地</button>
+            <button class="tts-opt" data-engine="sapi_tuned" id="ttsD" onclick="switchTts('sapi_tuned', true)">D SAPI调速</button>
+            <span class="tts-hint" id="ttsHint">切换后会试听一句，方便你对比</span>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="message system">
+                <div class="message-bubble">
+                    您好！我是储能设备智能助手，可以帮您查询设备数据、播报运行指标、回答储能知识问题。
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-row">
+                <input type="text" class="text-input" id="textInput" placeholder="输入消息..." autocomplete="off">
+                <button class="btn btn-voice" id="btnVoice" title="按住说话">
+                    🎤
+                    <div class="recording-indicator"></div>
+                </button>
+                <button class="btn btn-send" id="btnSend" title="发送">
+                    ➤
+                </button>
+            </div>
+            <div class="quick-actions">
+                <button class="quick-btn" onclick="sendQuick('你好')">你好</button>
+                <button class="quick-btn" onclick="sendQuick('当前电压多少')">查电压</button>
+                <button class="quick-btn" onclick="sendQuick('SOC是多少')">查SOC</button>
+                <button class="quick-btn" onclick="sendQuick('播报一下当前指标')">语音播报</button>
+                <button class="quick-btn" onclick="sendQuick('PCS是什么')">储能知识</button>
+                <button class="quick-btn" onclick="sendQuick('有没有告警')">查告警</button>
+            </div>
+        </div>
+
+        <div class="footer">
+            储能设备边缘智能体 v1.0 · 意图识别 + 语音交互 + 数据查询 + 知识问答
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        const chatContainer = document.getElementById('chatContainer');
+        const textInput = document.getElementById('textInput');
+        const btnSend = document.getElementById('btnSend');
+        const btnVoice = document.getElementById('btnVoice');
+
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let audioContext = null;
+        let audioStream = null;
+        let scriptProcessor = null;
+
+        // ── 认证 ──────────────────────────────────────────
+        const TOKEN_KEY = 'energy_agent_token';
+        const USER_KEY  = 'energy_agent_user';
+
+        function getToken() { return localStorage.getItem(TOKEN_KEY); }
+
+        function authHeaders(extra = {}) {
+            const token = getToken();
+            const h = { 'Content-Type': 'application/json', ...extra };
+            if (token) h['Authorization'] = `Bearer ${token}`;
+            return h;
+        }
+
+        function showLogin(msg = '') {
+            document.getElementById('loginOverlay').classList.add('show');
+            document.getElementById('loginError').textContent = msg;
+            document.getElementById('headerUser').style.display = 'none';
+            document.getElementById('loginUser').focus();
+        }
+
+        function hideLogin() {
+            document.getElementById('loginOverlay').classList.remove('show');
+        }
+
+        function updateUserBar() {
+            const user = localStorage.getItem(USER_KEY);
+            const el = document.getElementById('headerUser');
+            if (user) {
+                document.getElementById('userTag').textContent = `👤 ${user}`;
+                el.style.display = 'flex';
+            } else {
+                el.style.display = 'none';
+            }
+        }
+
+        async function doLogin() {
+            const username = document.getElementById('loginUser').value.trim();
+            const password = document.getElementById('loginPwd').value;
+            if (!username || !password) {
+                document.getElementById('loginError').textContent = '请填写用户名和密码';
+                return;
+            }
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.textContent = '登录中…';
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    document.getElementById('loginError').textContent = data.detail || '用户名或密码错误';
+                    return;
+                }
+                localStorage.setItem(TOKEN_KEY, data.token);
+                localStorage.setItem(USER_KEY, `${data.username}（${data.role}）`);
+                hideLogin();
+                updateUserBar();
+                addMessage(`欢迎，${data.username}！角色：${data.role}`, 'system');
+                loadTtsEngines();
+            } catch (e) {
+                document.getElementById('loginError').textContent = '网络错误，请重试';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '登 录';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+            updateUserBar();
+            showLogin('已退出登录');
+        }
+
+        // Enter 键登录
+        document.getElementById('loginPwd').addEventListener('keypress', e => {
+            if (e.key === 'Enter') doLogin();
+        });
+
+        // 处理 401 响应 — 统一弹登录框
+        async function handleUnauth(res) {
+            if (res.status === 401 || res.status === 403) {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USER_KEY);
+                showLogin(res.status === 403 ? '权限不足，请使用更高权限账号登录' : '登录已过期，请重新登录');
+                return true;
+            }
+            return false;
+        }
+
+        // ── 系统状态 ──────────────────────────────────────
+        async function checkHealth() {
+            try {
+                const res = await fetch(`${API_BASE}/health`);
+                const data = await res.json();
+                document.getElementById('statusDb').classList.toggle('active', data.database);
+                document.getElementById('statusIntent').classList.toggle('active', data.intent_model || true);
+                document.getElementById('statusAsr').classList.toggle('active', data.asr);
+                document.getElementById('statusTts').classList.toggle('active', data.tts);
+                document.getElementById('statusKnowledge').classList.toggle('active', data.knowledge);
+            } catch (e) {
+                console.error('Health check failed:', e);
+            }
+        }
+
+        async function loadTtsEngines() {
+            try {
+                // /api/tts/engines 是公开端点，无需 token
+                const res = await fetch(`${API_BASE}/api/tts/engines`);
+                const data = await res.json();
+                const map = {};
+                (data.engines || []).forEach(e => { map[e.id] = e; });
+                ['sapi', 'edge', 'piper', 'sapi_tuned'].forEach(id => {
+                    const btn = document.querySelector(`.tts-opt[data-engine="${id}"]`);
+                    if (!btn) return;
+                    const info = map[id];
+                    btn.classList.toggle('active', !!(info && info.active));
+                    btn.disabled = !!(info && info.available === false);
+                    btn.title = info ? (info.available === false ? (info.reason || '不可用') : (info.desc || '')) : '';
+                });
+                const cur = data.current_info || {};
+                document.getElementById('ttsHint').textContent =
+                    `当前：${cur.code || ''} ${cur.name || ''}`.trim() || '切换后会试听一句';
+            } catch (e) {
+                console.error('loadTtsEngines failed', e);
+            }
+        }
+
+        async function switchTts(engine, preview = true) {
+            if (!getToken()) { showLogin('请先登录再切换语音引擎'); return; }
+            const buttons = document.querySelectorAll('.tts-opt');
+            buttons.forEach(b => b.disabled = true);
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 5000);
+                const res = await fetch(`${API_BASE}/api/tts/engine`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ engine, preview }),
+                    signal: ctrl.signal,
+                });
+                clearTimeout(timer);
+                if (await handleUnauth(res)) return;
+                const data = await res.json();
+                if (!data.ok) { addMessage(data.error || '切换失败', 'error'); return; }
+                await loadTtsEngines();
+                addMessage(`已切换语音引擎：${data.code} ${data.name}${preview ? '（后台试听）' : ''}`, 'system');
+            } catch (e) {
+                addMessage('切换语音引擎失败: ' + (e.name === 'AbortError' ? '请求超时' : e.message), 'error');
+                await loadTtsEngines();
+            } finally {
+                await loadTtsEngines();
+            }
+        }
+
+        // 添加消息到聊天区域
+        function addMessage(text, type = 'bot', audioUrl = null) {
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+
+            let audioHtml = '';
+            if (audioUrl) {
+                audioHtml = `<div class="audio-player"><audio controls src="${audioUrl}"></audio></div>`;
+            }
+
+            div.innerHTML = `
+                <div>
+                    <div class="message-bubble">${escapeHtml(text)}</div>
+                    ${audioHtml}
+                    <div class="message-meta">${new Date().toLocaleTimeString()}</div>
+                </div>
+            `;
+
+            chatContainer.appendChild(div);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 发送文本消息（流式，后端直接播放语音）
+        async function sendText(text) {
+            if (!text.trim()) return;
+            if (!getToken()) { showLogin('请先登录后再发送消息'); return; }
+
+            addMessage(text, 'user');
+            textInput.value = '';
+            btnSend.disabled = true;
+
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message bot';
+            msgDiv.innerHTML = '<div class="message-bubble">🔊 <span class="stream-text"></span><span class="stream-cursor">▍</span></div>';
+            chatContainer.appendChild(msgDiv);
+            const textSpan = msgDiv.querySelector('.stream-text');
+            const cursor = msgDiv.querySelector('.stream-cursor');
+
+            try {
+                const res = await fetch(`${API_BASE}/api/stream`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ text }),
+                    cache: 'no-store',
+                });
+                if (await handleUnauth(res)) { cursor.remove(); btnSend.disabled = false; return; }
+
+                if (!res.ok || !res.body) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                let tokenCount = 0;
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+                        if (!line.trim()) continue;
+                        try {
+                            const data = JSON.parse(line);
+
+                            if (data.type === 'token') {
+                                tokenCount += 1;
+                                textSpan.textContent += data.text;
+                                chatContainer.scrollTop = chatContainer.scrollHeight;
+                            } else if (data.type === 'error') {
+                                textSpan.textContent += `\n错误: ${data.message}`;
+                            } else if (data.type === 'done') {
+                                cursor.remove();
+                            }
+                        } catch (e) {
+                            console.error('Parse error:', e, line);
+                        }
+                    }
+                }
+                cursor.remove();
+                if (tokenCount <= 1) {
+                    console.warn('本次几乎无流式分片(tokenCount=' + tokenCount + ')，可能是闲聊模板/工具整段返回');
+                } else {
+                    console.log('流式完成, token 片数=', tokenCount);
+                }
+            } catch (e) {
+                cursor.remove();
+                textSpan.textContent = `请求失败: ${e.message}`;
+            }
+
+            btnSend.disabled = false;
+        }
+
+        // 发送语音消息
+        async function sendVoice(audioBlob) {
+            if (!getToken()) { showLogin('请先登录后再使用语音功能'); return; }
+            addMessage('🎤 语音消息已录制，正在识别...', 'system');
+
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'recording.wav');
+
+            try {
+                const token = getToken();
+                const res = await fetch(`${API_BASE}/api/voice`, {
+                    method: 'POST',
+                    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+                    body: formData
+                });
+                if (await handleUnauth(res)) return;
+
+                const data = await res.json();
+
+                if (data.asr) {
+                    addMessage(`🎤 识别: ${data.asr}`, 'user');
+                }
+                if (data.audio_url) {
+                    playAudio(data.audio_url);
+                    addMessage(`🔊 ${data.text}`, 'bot');
+                } else if (data.text) {
+                    addMessage(data.text, 'bot');
+                }
+            } catch (e) {
+                addMessage(`语音请求失败: ${e.message}`, 'error');
+            }
+        }
+
+        // 快速发送
+        function sendQuick(text) {
+            textInput.value = text;
+            sendText(text);
+        }
+
+        function encodePcmToWav(pcmData, sampleRate) {
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const byteRate = sampleRate * numChannels * bitsPerSample / 8;
+            const blockAlign = numChannels * bitsPerSample / 8;
+            const dataLength = pcmData.length * 2;
+            const buffer = new ArrayBuffer(44 + dataLength);
+            const view = new DataView(buffer);
+
+            function writeString(offset, str) {
+                for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+            }
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + dataLength, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+            writeString(36, 'data');
+            view.setUint32(40, dataLength, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcmData.length; i++) {
+                const s = Math.max(-1, Math.min(1, pcmData[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                offset += 2;
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        async function startRecording() {
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({
+                    audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true }
+                });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+                const source = audioContext.createMediaStreamSource(audioStream);
+                scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+                audioChunks = [];
+
+                scriptProcessor.onaudioprocess = (e) => {
+                    if (isRecording) {
+                        const channelData = e.inputBuffer.getChannelData(0);
+                        audioChunks.push(new Float32Array(channelData));
+                    }
+                };
+
+                source.connect(scriptProcessor);
+                scriptProcessor.connect(audioContext.destination);
+
+                isRecording = true;
+                btnVoice.classList.add('recording');
+                addMessage('正在录音...', 'system');
+            } catch (e) {
+                addMessage(`录音失败: ${e.message}`, 'error');
+            }
+        }
+
+        function stopRecording() {
+            if (!isRecording) return;
+            isRecording = false;
+            btnVoice.classList.remove('recording');
+
+            const recordedSampleRate = audioContext ? audioContext.sampleRate : 16000;
+            if (scriptProcessor) { scriptProcessor.disconnect(); scriptProcessor = null; }
+            if (audioContext) { audioContext.close(); audioContext = null; }
+            if (audioStream) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; }
+
+            if (audioChunks.length === 0) return;
+
+            const totalLength = audioChunks.reduce((acc, c) => acc + c.length, 0);
+            const pcm = new Float32Array(totalLength);
+            let offset = 0;
+            for (const chunk of audioChunks) {
+                pcm.set(chunk, offset);
+                offset += chunk.length;
+            }
+
+            const wavBlob = encodePcmToWav(pcm, recordedSampleRate);
+            sendVoice(wavBlob);
+        }
+
+        // 事件监听
+        btnSend.addEventListener('click', () => sendText(textInput.value));
+
+        textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendText(textInput.value);
+            }
+        });
+
+        // 鼠标按下录音，松开停止
+        btnVoice.addEventListener('mousedown', startRecording);
+        btnVoice.addEventListener('mouseup', stopRecording);
+        btnVoice.addEventListener('mouseleave', stopRecording);
+
+        // 触摸支持
+        btnVoice.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startRecording();
+        });
+        btnVoice.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            stopRecording();
+        });
+
+        // 初始化
+        checkHealth();
+        loadTtsEngines();
+        setInterval(checkHealth, 30000);
+
+        // 检查登录状态
+        (async () => {
+            const token = getToken();
+            if (!token) {
+                showLogin();
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/status`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (data.authenticated) {
+                    localStorage.setItem(USER_KEY, `${data.username}（${data.role}）`);
+                    updateUserBar();
+                } else {
+                    showLogin('登录已过期，请重新登录');
+                }
+            } catch {
+                showLogin();
+            }
+        })();
+    </script>
+</body>
+</html>

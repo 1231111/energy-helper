@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+*.egg
+
+# 环境配置（含密码）
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 模型文件（太大，不提交）
+models/intent_bert/*.onnx
+models/intent_bert/tokenizer/
+models/slot_bert_crf/
+models/asr/
+models/tts/
+
+# 运行时数据
+chroma_db/
+logs/
+memory/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+*.tmp
+*.bak
